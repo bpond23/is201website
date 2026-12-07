@@ -1,20 +1,136 @@
 <!DOCTYPE html>
 <html lang="en">
+<!-- HEAD: information for the browser. The viewport line makes the page fit phone
+     screens, and the link line connects this page to my own stylesheet. -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>From Scratch</title>
+    <title>My Mission in Recife, Brazil</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- NAV: the same links on every page, so visitors can always move around the site. -->
     <nav>
         <a href="index.html">Home</a>
         <a href="scratch.html">From Scratch</a>
         <a href="webapp.html">Web App</a>
     </nav>
-    <main>
-        <h1>From Scratch</h1>
 
+    <!-- BANNER: a wide photo across the top, so visitors see Brazil first.
+         It is outside main so it can stretch the full width of the page. -->
+    <div class="banner">
+        <img src="images/brazil-photo-3.jpg" alt="View over red-tiled rooftops and green trees toward the ocean and a city skyline">
+    </div>
+
+    <!-- MAIN: wraps the main content so the CSS can center all of it at once. -->
+    <main>
+        <!-- INTRO: the title and a short paragraph, so visitors know what the page is about.
+             It is a div with a class so style.css can make it a colored box. -->
+        <div class="intro">
+            <h1>My Mission in Recife, Brazil</h1>
+            <p>I served two years in the Brazil Recife North Mission, from July 2023 to July 2025. I helped those around me come closer to Jesus Christ by teaching them about his gospel.</p>
+
+            <!-- ANCHOR LINK: the # means "find this id on the same page," so clicking
+                 it jumps down to the section with id="video". -->
+            <p><a href="#video">Jump to the video</a></p>
+        </div>
+
+        <!-- TOP 3 LIST: an ordered list (ol) adds the numbers because ranking matters.
+             The unordered list (ul) sits INSIDE the first li, so its bullets belong to that item. -->
+        <section id="top3">
+            <h2>My Top 3 Things About Recife</h2>
+            <ol>
+                <li>
+                    The food!
+                    <ul>
+                        <li>Pizza com borda de chocolate</li>
+                        <li>Feijoada</li>
+                        <li>Todas as comidas da padaria! (Pão pizza)</li>
+                    </ul>
+                </li>
+                <li>The cultural love for soccer!</li>
+                <li>The favelas! I loved how the people lived there, and how even in difficult circumstances, they were all so joyful.</li>
+            </ol>
+        </section>
+
+        <!-- PHOTOS: the div groups the photos so flexbox can line them up in a row.
+             The alt text describes each photo for screen readers. -->
+        <section id="photos">
+            <h2>Photos</h2>
+            <div class="photo-row">
+                <img src="images/brazil-photo-1.jpg" alt="Concrete steps leading down a hillside, with brick homes spread across the hills beyond">
+                <img src="images/brazil-photo-2.jpg" alt="Selfie of two missionaries holding copies of the Book of Mormon in Portuguese, with a smiling man and a woman holding two cats">
+            </div>
+        </section>
+
+        <!-- ME IN THE FIELD: a Facebook video from my mission. The iframe shows Facebook's
+             video player inside this page, so visitors can watch without leaving. -->
+        <section id="field">
+            <h2>Me in the Field</h2>
+            <div class="field-box">
+                <iframe src="https://www.facebook.com/plugins/video.php?height=476&amp;href=https%3A%2F%2Fwww.facebook.com%2FIgrejadeJesusCristoEmRecife%2Fvideos%2F1407151387197996%2F&amp;show_text=false&amp;width=267&amp;t=0" title="Facebook video of me in the field on my mission" width="267" height="476" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
+            </div>
+        </section>
+
+        <!-- VIDEO: id="video" is the spot the jump link at the top goes to. An iframe shows
+             another website (YouTube) inside this page. The
+             title describes the video for screen readers. -->
+        <section id="video">
+            <h2>Video</h2>
+            <div class="video-box">
+                <iframe src="https://www.youtube.com/embed/XDs5bmpkZIM" title="5 things you need to know before you visit Recife, Brazil" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+            </div>
+        </section>
+
+        <!-- TABLEAU: an interactive chart hosted on Tableau Public. Pasting its embed code
+             (not a screenshot) keeps it live, so visitors can click and filter it. -->
+        <section id="tableau">
+            <h2>Brazil in Data</h2>
+            <div class="tableau-box">
+                <div class="tableauPlaceholder" id="viz1796680500258" style="position: relative">
+                    <noscript><a href="https://public.tableau.com/views/FootballWorldCup_16698059332990/Dashboard1"><img alt="Football World Cup dashboard" src="https://public.tableau.com/static/images/Fo/FootballWorldCup_16698059332990/Dashboard1/1_rss.png"></a></noscript>
+                    <object class="tableauViz" style="display:none;">
+                        <param name="host_url" value="https%3A%2F%2Fpublic.tableau.com%2F">
+                        <param name="embed_code_version" value="3">
+                        <param name="site_root" value="">
+                        <param name="name" value="FootballWorldCup_16698059332990/Dashboard1">
+                        <param name="tabs" value="no">
+                        <param name="toolbar" value="yes">
+                        <param name="static_image" value="https://public.tableau.com/static/images/Fo/FootballWorldCup_16698059332990/Dashboard1/1.png">
+                        <param name="animate_transition" value="yes">
+                        <param name="display_static_image" value="yes">
+                        <param name="display_spinner" value="yes">
+                        <param name="display_overlay" value="yes">
+                        <param name="display_count" value="yes">
+                        <param name="language" value="en-US">
+                    </object>
+                </div>
+                <script>
+                    var divElement = document.getElementById('viz1796680500258');
+                    var vizElement = divElement.getElementsByTagName('object')[0];
+                    if (divElement.offsetWidth > 500) {
+                        vizElement.style.minWidth = '1720px';
+                        vizElement.style.maxWidth = '2120px';
+                        vizElement.style.width = '100%';
+                        vizElement.style.minHeight = '587px';
+                        vizElement.style.maxHeight = '987px';
+                        vizElement.style.height = (divElement.offsetWidth * 0.75) + 'px';
+                    } else {
+                        vizElement.style.width = '100%';
+                        vizElement.style.height = '5827px';
+                    }
+                    var scriptElement = document.createElement('script');
+                    scriptElement.src = 'https://public.tableau.com/javascripts/api/viz_v1.js';
+                    vizElement.parentNode.insertBefore(scriptElement, vizElement);
+                </script>
+            </div>
+        </section>
     </main>
+
+    <!-- FOOTER: links at the bottom, so visitors don't have to scroll back up to leave. -->
+    <footer>
+        <a href="index.html">Back to Home</a>
+        <a href="webapp.html">Go to Web App</a>
+    </footer>
 </body>
 </html>

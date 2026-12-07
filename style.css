@@ -1,1 +1,151 @@
 /* Styles for scratch.html */
+
+/* Every element: count padding and borders as part of the width, so boxes don't overflow. */
+* {
+    box-sizing: border-box;
+}
+
+/* Whole page: font, dark text color, and a pale green background inspired by Brazil's flag.
+   Margin 0 removes the white gap browsers add around the edge. */
+body {
+    margin: 0;
+    font-family: Verdana, Geneva, sans-serif;
+    color: #1c2b22;
+    background-color: #eef7ee;
+    line-height: 1.6;
+}
+
+/* Nav and footer: matching dark green bars. Flexbox puts the links in a centered row,
+   and wrap lets them drop to a second line on small screens. */
+nav,
+footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 24px;
+    padding: 16px;
+    background-color: #00592b;
+}
+
+/* Nav only: a yellow stripe from the Brazilian flag. */
+nav {
+    border-bottom: 5px solid #ffdf00;
+}
+
+/* Nav and footer links: white, so they are easy to read on dark green. */
+nav a,
+footer a {
+    color: #ffffff;
+}
+
+/* Main content: never wider than 900px, so lines stay easy to read.
+   The "auto" side margins center it. */
+main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 16px;
+}
+
+/* Headings: the dark blue from the Brazilian flag. */
+h1,
+h2 {
+    color: #002776;
+    line-height: 1.25;
+}
+
+/* Links in the main content: the same dark blue, so they match the headings. */
+main a {
+    color: #002776;
+}
+
+/* Intro div: a pale yellow box, centered at 90% of the content width. */
+.intro {
+    width: 90%;
+    margin: 16px auto 32px;
+    padding: 16px 24px;
+    background-color: #fff9d6;
+    border-left: 6px solid #00592b;
+}
+
+/* Photo row div: flexbox puts photos side by side and wraps them when space runs out. */
+.photo-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+}
+
+/* All images: never wider than their container, so they don't overflow on a phone.
+   Height auto keeps them from looking stretched. */
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Banner photo: full width and a set height. Object-fit crops the photo to fill
+   that space instead of squishing it. */
+.banner img {
+    display: block;
+    width: 100%;
+    height: 320px;
+    object-fit: cover;
+}
+
+/* Phones (600px wide or less): a shorter banner, so it doesn't fill the screen. */
+@media (max-width: 600px) {
+    .banner img {
+        height: 200px;
+    }
+}
+
+/* Photos in the row: 360px wide, so two fit side by side on a computer. */
+.photo-row img {
+    width: 360px;
+    border-radius: 8px;
+}
+
+/* Me in the Field div: flexbox centers the tall Facebook video. */
+.field-box {
+    display: flex;
+    justify-content: center;
+}
+
+/* The Facebook video: removes the border browsers add and keeps it from overflowing. */
+.field-box iframe {
+    max-width: 100%;
+    border: 0;
+}
+
+/* Video div: centered, and at most 720px wide. */
+.video-box {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+/* The video itself: fills its box and keeps a widescreen shape at any size. */
+.video-box iframe {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border: 0;
+}
+
+/* Tableau div: a white box. If the chart is wider than a phone screen,
+   overflow-x lets just the chart scroll sideways instead of the whole page. */
+.tableau-box {
+    width: 100%;
+    margin: 0 auto 32px;
+    padding: 16px;
+    background-color: #ffffff;
+    overflow-x: auto;
+}
+
+/* TODO notes: a dashed outline so I can spot what's unfinished.
+   Delete this rule once every TODO is gone. */
+.todo {
+    padding: 2px 8px;
+    background-color: #ffffff;
+    border: 2px dashed #b00020;
+}
