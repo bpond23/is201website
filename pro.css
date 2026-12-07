@@ -1,0 +1,98 @@
+/* Styles for index.html (professional homepage) */
+:root {
+    --navy: #1f3a5f;
+    scroll-behavior: auto;
+    scroll-padding-top: 4.5rem; /* keeps headings clear of the fixed navbar */
+}
+
+body {
+    padding-top: 3.5rem;
+    color: #212529;
+    background-color: #fff;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.navbar {
+    background-color: var(--navy);
+}
+
+.navbar .collapsing {
+    transition: none;
+}
+
+.page {
+    max-width: 52rem;
+}
+
+h1,
+h2 {
+    color: var(--navy);
+    font-weight: 700;
+}
+
+h2 {
+    font-size: 1.5rem;
+    padding-bottom: 0.4rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 2px solid var(--navy);
+}
+
+h3 {
+    font-size: 1.125rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+section {
+    padding: 1.5rem 0;
+}
+
+main a {
+    color: var(--navy);
+}
+
+.entry + .entry {
+    margin-top: 1.75rem;
+}
+
+/* Company + dates on one line, title + location underneath */
+.entry-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+}
+
+.entry-line span:last-child {
+    flex-shrink: 0;
+    text-align: right;
+}
+
+.entry-sub {
+    color: #495057;
+    margin-bottom: 0.5rem;
+}
+
+.entry-sub span:first-child {
+    font-style: italic;
+}
+
+section li {
+    margin-bottom: 0.35rem;
+}
+
+@media (max-width: 575.98px) {
+    h3 {
+        font-size: 1rem;
+    }
+
+    .entry-line {
+        font-size: 0.95rem;
+    }
+}
+
+.headshot {
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+}
