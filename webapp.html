@@ -3,18 +3,837 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Web App</title>
+    <title>Ticker Guesser</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b1426;
+            --panel: #14213c;
+            --line: #3d5078;
+            --text: #f3f1ea;
+            --muted: #b4c0d6;
+            --green: #3ddc97;
+            --red: #ff7b7b;
+            --accent: #f5b942;
+            --mono: "IBM Plex Mono", Menlo, Consolas, monospace;
+        }
 
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.5;
+        }
+
+        nav {
+            display: flex;
+            gap: 20px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--line);
+        }
+        nav a { color: var(--muted); }
+        nav a:hover { color: var(--text); }
+
+        main {
+            flex: 1;
+            width: 100%;
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 24px 16px;
+        }
+
+        footer {
+            padding: 16px;
+            border-top: 1px solid var(--line);
+            color: var(--muted);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        h1 { margin: 0 0 8px; font-size: 2.2rem; line-height: 1.2; }
+        h2 { margin: 0 0 4px; font-size: 1.5rem; line-height: 1.25; }
+        h3 { margin: 20px 0 4px; font-size: 1rem; color: var(--accent); }
+        p { margin: 0 0 12px; }
+        .muted { color: var(--muted); }
+        .mono { font-family: var(--mono); }
+        .good { color: var(--green); }
+        .bad { color: var(--red); }
+
+        /* Buttons */
+        button {
+            font: inherit;
+            color: var(--text);
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        button:hover:enabled { border-color: var(--accent); }
+        button:disabled { cursor: default; }
+        a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+        .primary {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #0b1426;
+            font-weight: 700;
+        }
+        .secondary { width: 100%; padding: 10px 16px; }
+        .secondary:disabled { color: var(--muted); }
+
+        /* Number boxes (score, streak, and so on) */
+        .stats { display: flex; gap: 8px; margin: 0 0 20px; }
+        .stats div { flex: 1; padding: 8px 12px; background: var(--panel); border-radius: 6px; }
+        .stats span { display: block; color: var(--muted); font-size: 0.8rem; }
+        .stats strong { font-family: var(--mono); font-size: 1.2rem; }
+
+        /* Difficulty select */
+        .levels { display: grid; gap: 8px; margin: 8px 0 20px; }
+        .levels button { padding: 10px 14px; text-align: left; }
+        .levels button span { display: block; color: var(--muted); font-size: 0.9rem; }
+        .levels button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+
+        /* Clues */
+        .clue {
+            padding: 8px 12px;
+            margin-bottom: 6px;
+            background: var(--panel);
+            border-radius: 6px;
+        }
+        .clue-line { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+        .clue-label { flex-shrink: 0; color: var(--muted); }
+        .clue-value { font-family: var(--mono); font-weight: 600; text-align: right; }
+        .clue-value.sentence { font-family: inherit; }
+        .help { width: 28px; height: 28px; margin-left: 4px; padding: 0; border-radius: 50%; font-size: 0.85rem; }
+        .definition { margin: 6px 0 2px; font-size: 0.9rem; }
+        .slide-in { animation: slide 0.25s ease-out; }
+        @keyframes slide { from { opacity: 0; transform: translateY(-8px); } }
+
+        /* Answers: 2x2 on phones, one row on bigger screens */
+        .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+        .choices button { padding: 14px 8px; font-family: var(--mono); font-size: 1.2rem; font-weight: 600; }
+        .choices small { color: var(--muted); font-weight: 400; margin-right: 6px; }
+        .choices button:disabled { color: var(--muted); }
+        .choices button.right { color: var(--green); border-color: var(--green); animation: flash-green 0.6s ease-out; }
+        .choices button.wrong { color: var(--red); border-color: var(--red); animation: flash-red 0.6s ease-out; }
+        @keyframes flash-green { from { background: #1f7a55; } }
+        @keyframes flash-red { from { background: #8a3038; } }
+        @media (min-width: 600px) { .choices { grid-template-columns: repeat(4, 1fr); } }
+
+        /* Breakdown card */
+        .breakdown {
+            margin-top: 16px;
+            padding: 20px;
+            border: 1px solid var(--line);
+            border-top: 4px solid var(--green);
+            border-radius: 8px;
+        }
+        .breakdown.missed { border-top-color: var(--red); }
+        .breakdown .primary { margin-top: 12px; }
+        .company { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin-bottom: 12px; }
+        .company .mono { color: var(--accent); font-size: 1.2rem; font-weight: 600; }
+        .result { font-weight: 700; margin-bottom: 4px; }
+
+        .keys { margin-top: 12px; font-size: 0.85rem; }
+        @media (hover: none) { .keys { display: none; } }
+        @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+    </style>
 </head>
 <body>
-    <nav>
+    <nav aria-label="Main">
         <a href="index.html">Home</a>
         <a href="scratch.html">From Scratch</a>
-        <a href="webapp.html">Web App</a>
     </nav>
-    <main>
-        <h1>Web App</h1>
 
+    <main>
+        <!-- START SCREEN -->
+        <section id="start-screen">
+            <h1>Ticker Guesser</h1>
+            <p>Figure out the company from its financial clues. You get 10 rounds, and the fewer clues you use, the more points you earn.</p>
+            <div class="stats">
+                <div><span>High score</span><strong id="high-score">0</strong></div>
+                <div><span>Best streak</span><strong id="high-streak">0</strong></div>
+            </div>
+            <h2>Difficulty</h2>
+            <div class="levels" id="levels">
+                <button type="button" data-level="blue" aria-pressed="false">Blue Chip<span>Household names</span></button>
+                <button type="button" data-level="mixed" aria-pressed="true">Mixed<span>Some of each</span></button>
+                <button type="button" data-level="hard" aria-pressed="false">Hard Mode<span>Trickier companies</span></button>
+            </div>
+            <button type="button" class="primary" id="start-button">Start game</button>
+        </section>
+
+        <!-- GAME SCREEN -->
+        <section id="game-screen" hidden>
+            <div class="stats">
+                <div><span>Round</span><strong id="round"></strong></div>
+                <div><span>Score</span><strong id="score"></strong></div>
+                <div><span>Streak</span><strong id="streak"></strong></div>
+            </div>
+            <div id="clue-area">
+                <div id="clues" aria-live="polite"></div>
+                <button type="button" class="secondary" id="reveal-button"></button>
+            </div>
+            <div class="choices" id="choices"></div>
+            <div id="breakdown" aria-live="polite"></div>
+            <p class="muted keys">Keyboard: 1–4 to answer, Space or Enter to continue</p>
+        </section>
+
+        <!-- END SCREEN -->
+        <section id="end-screen" hidden>
+            <p class="muted">Your rank</p>
+            <h1 id="rank"></h1>
+            <p id="new-record" class="good"></p>
+            <div class="stats">
+                <div><span>Score</span><strong id="final-score"></strong></div>
+                <div><span>Accuracy</span><strong id="final-accuracy"></strong></div>
+                <div><span>Best streak</span><strong id="final-streak"></strong></div>
+            </div>
+            <button type="button" class="primary" id="again-button">Play again</button>
+        </section>
     </main>
+
+    <footer>Data as of <span id="data-date"></span>. Approximate figures for educational use — not financial advice.</footer>
+
+    <script>
+        /* =====================================================================
+           =====================================================================
+
+              COMPANY DATA: EDIT THIS PART!
+
+              ticker         Stock symbol
+              name           Company name
+              sector         Spell it the same way for every company in that sector
+              marketCap      A range, in quotes
+              pe             A number, or words in quotes
+              revenueGrowth  Percent vs. last year (negative = shrinking)
+              dividendYield  Percent (0 = no dividend), or words in quotes
+              hint           One line that does NOT name the company
+              difficulty     "blue" (household name) or "hard" (trickier)
+              why            Why these numbers make sense
+              myTake         YOUR note. While it's "", the game hides that section.
+
+              // VERIFY means the value needs to be checked. Delete the comment
+              once you've looked it up (Yahoo Finance works well).
+
+              Keep at least 10 "blue" and 10 "hard" companies, so a 10-round
+              game never repeats one.
+
+           =====================================================================
+           ===================================================================== */
+        const DATA_AS_OF = "Dec 2026";
+
+        const STOCKS = [
+            {
+                ticker: "AAPL",
+                name: "Apple",
+                sector: "Tech & Communications",
+                marketCap: "Over $1T",
+                pe: 33, // VERIFY
+                revenueGrowth: 8, // VERIFY
+                dividendYield: 0.4, // VERIFY
+                hint: "Its phone is the center of a whole family of devices and services",
+                difficulty: "blue",
+                why: "Customers tend to stay once they own several of its devices, and services like app sales carry high profit margins. Investors pay up for that loyalty. The dividend yield is tiny because it returns most of its cash by buying back stock.",
+                myTake: ""
+            },
+            {
+                ticker: "MSFT",
+                name: "Microsoft",
+                sector: "Tech & Communications",
+                marketCap: "Over $1T",
+                pe: 30, // VERIFY
+                revenueGrowth: 15, // VERIFY
+                dividendYield: 0.8, // VERIFY
+                hint: "Runs the office software and cloud servers many businesses depend on",
+                difficulty: "blue",
+                why: "Businesses pay for its software by subscription, so revenue is steady, and its Azure cloud business keeps growing. Being both huge and fast-growing supports a high P/E.",
+                myTake: ""
+            },
+            {
+                ticker: "NVDA",
+                name: "NVIDIA",
+                sector: "Tech & Communications",
+                marketCap: "Over $1T",
+                pe: 40, // VERIFY
+                revenueGrowth: 65, // VERIFY
+                dividendYield: 0.02, // VERIFY
+                hint: "Makes the chips behind most AI models",
+                difficulty: "blue",
+                why: "The rush to build AI data centers made sales grow at a pace that's very rare for a company this big. Its dividend is only a token amount because investors own it for growth.",
+                myTake: ""
+            },
+            {
+                ticker: "GOOGL",
+                name: "Alphabet (Google)",
+                sector: "Tech & Communications",
+                marketCap: "Over $1T",
+                pe: 28, // VERIFY
+                revenueGrowth: 15, // VERIFY
+                dividendYield: 0.3, // VERIFY
+                hint: "Earns most of its money from ads on the world's most used search engine",
+                difficulty: "blue",
+                why: "Search ads are hugely profitable, and its cloud business has been growing quickly. It spends heavily on AI data centers and only started paying a small dividend in 2024.",
+                myTake: ""
+            },
+            {
+                ticker: "META",
+                name: "Meta Platforms",
+                sector: "Tech & Communications",
+                marketCap: "Over $1T",
+                pe: 26, // VERIFY
+                revenueGrowth: 22, // VERIFY
+                dividendYield: 0.3, // VERIFY
+                hint: "Owns the social apps billions of people scroll every day",
+                difficulty: "blue",
+                why: "Nearly all of its money comes from ads on Facebook and Instagram, and it keeps finding ways to charge more for them. Its heavy spending on AI makes some investors nervous, which helps keep the P/E from going higher.",
+                myTake: ""
+            },
+            {
+                ticker: "AVGO",
+                name: "Broadcom",
+                sector: "Tech & Communications",
+                marketCap: "Over $1T",
+                pe: 60, // VERIFY
+                revenueGrowth: 35, // VERIFY
+                dividendYield: 0.6, // VERIFY
+                hint: "Designs custom AI chips for tech giants and bought VMware",
+                difficulty: "hard",
+                why: "Big tech companies hire it to design their own AI chips, so sales are climbing fast. Costs from buying other companies shrink its reported profit, which makes the P/E look even higher.",
+                myTake: ""
+            },
+            {
+                ticker: "JNJ",
+                name: "Johnson & Johnson",
+                sector: "Healthcare",
+                marketCap: "$500B–$1T", // VERIFY
+                pe: 21, // VERIFY
+                revenueGrowth: 6, // VERIFY
+                dividendYield: 2.2, // VERIFY
+                hint: "Sells drugs and medical devices, and spun off the maker of Band-Aid and Tylenol",
+                difficulty: "hard",
+                why: "People need medicine and surgery in any economy, so sales are steady instead of explosive. It has raised its dividend every year for more than 60 years.",
+                myTake: ""
+            },
+            {
+                ticker: "PFE",
+                name: "Pfizer",
+                sector: "Healthcare",
+                marketCap: "$100B–$500B",
+                pe: 19, // VERIFY
+                revenueGrowth: -2, // VERIFY
+                dividendYield: 6.5, // VERIFY
+                hint: "Co-developed one of the first COVID-19 vaccines",
+                difficulty: "hard",
+                why: "Its COVID sales fell sharply after the pandemic, and several major drugs are losing patent protection. A worried market pushed the share price down, which makes the dividend yield look very high.",
+                myTake: ""
+            },
+            {
+                ticker: "LLY",
+                name: "Eli Lilly",
+                sector: "Healthcare",
+                marketCap: "Over $1T",
+                pe: 40, // VERIFY
+                revenueGrowth: 40, // VERIFY
+                dividendYield: 0.6, // VERIFY
+                hint: "Makes the weight-loss drug Zepbound",
+                difficulty: "hard",
+                why: "Demand for its weight-loss and diabetes drugs made it grow far faster than most drug companies. Investors expect that to continue, so its P/E is high and its dividend yield is low.",
+                myTake: ""
+            },
+            {
+                ticker: "JPM",
+                name: "JPMorgan Chase",
+                sector: "Financials",
+                marketCap: "$500B–$1T",
+                pe: 15, // VERIFY
+                revenueGrowth: 4, // VERIFY
+                dividendYield: 1.9, // VERIFY
+                hint: "The largest bank in the United States",
+                difficulty: "blue",
+                why: "Banks usually have low P/E ratios because their profits swing with interest rates and the economy. This one is so big that it grows slowly, but it pays a steady dividend.",
+                myTake: ""
+            },
+            {
+                ticker: "V",
+                name: "Visa",
+                sector: "Financials",
+                marketCap: "$500B–$1T",
+                pe: 30, // VERIFY
+                revenueGrowth: 11, // VERIFY
+                dividendYield: 0.8, // VERIFY
+                hint: "Takes a tiny cut of card payments but doesn't lend any money",
+                difficulty: "hard",
+                why: "It collects a small fee each time someone uses one of its cards, while banks take the lending risk. Its costs are low and card use keeps growing, so it gets a much higher P/E than a bank.",
+                myTake: ""
+            },
+            {
+                ticker: "BRK.B",
+                name: "Berkshire Hathaway",
+                sector: "Financials",
+                marketCap: "Over $1T",
+                pe: 16, // VERIFY
+                revenueGrowth: 1, // VERIFY
+                dividendYield: 0,
+                hint: "Owns GEICO and a railroad, and was led for decades by Warren Buffett",
+                difficulty: "hard",
+                why: "It owns dozens of steady businesses, so it grows slowly and has a modest P/E. It famously prefers to reinvest its cash instead of paying a dividend.",
+                myTake: ""
+            },
+            {
+                ticker: "SOFI",
+                name: "SoFi Technologies",
+                sector: "Financials",
+                marketCap: "$10B–$50B",
+                pe: 31, // VERIFY
+                revenueGrowth: 40, // VERIFY
+                dividendYield: 0,
+                hint: "Online bank that started out refinancing student loans",
+                difficulty: "hard",
+                why: "It is adding customers quickly by offering loans, banking, and investing in one app. Investors pay a much higher P/E than for a traditional bank because it is growing so fast, and it keeps its cash to keep growing.",
+                myTake: ""
+            },
+            {
+                ticker: "HOOD",
+                name: "Robinhood Markets",
+                sector: "Financials",
+                marketCap: "$50B–$100B", // VERIFY
+                pe: 35, // VERIFY
+                revenueGrowth: 12, // VERIFY
+                dividendYield: 0,
+                hint: "Trading app that made commission-free investing popular with young people",
+                difficulty: "hard",
+                why: "It makes money when customers trade stocks, options, and crypto, so its results swing with the market's mood. Investors pay a high P/E because they expect its young customers to bring in more money over time.",
+                myTake: ""
+            },
+            {
+                ticker: "KO",
+                name: "Coca-Cola",
+                sector: "Consumer Staples",
+                marketCap: "$100B–$500B",
+                pe: 24, // VERIFY
+                revenueGrowth: 2, // VERIFY
+                dividendYield: 2.8, // VERIFY
+                hint: "Sells its most famous drink in a red can",
+                difficulty: "blue",
+                why: "It sells in almost every country already, so growth is slow. People keep buying inexpensive drinks in bad economies, which makes it a classic steady dividend stock.",
+                myTake: ""
+            },
+            {
+                ticker: "COST",
+                name: "Costco",
+                sector: "Consumer Staples",
+                marketCap: "$100B–$500B",
+                pe: 50, // VERIFY
+                revenueGrowth: 8, // VERIFY
+                dividendYield: 0.5, // VERIFY
+                hint: "Charges a yearly fee to shop and still sells a $1.50 hot dog combo",
+                difficulty: "blue",
+                why: "Membership fees bring in much of its profit, and most members renew. Investors pay an unusually high P/E for a store because its growth is so dependable.",
+                myTake: ""
+            },
+            {
+                ticker: "MCD",
+                name: "McDonald's",
+                sector: "Consumer Discretionary",
+                marketCap: "$100B–$500B",
+                pe: 26, // VERIFY
+                revenueGrowth: 4, // VERIFY
+                dividendYield: 2.4, // VERIFY
+                hint: "Fast-food giant that makes much of its money from rent",
+                difficulty: "blue",
+                why: "Most of its restaurants are run by franchise owners who pay it rent and fees. That makes its profits steady enough to support a reliable dividend, though growth is modest.",
+                myTake: ""
+            },
+            {
+                ticker: "NKE",
+                name: "Nike",
+                sector: "Consumer Discretionary",
+                marketCap: "$50B–$100B", // VERIFY
+                pe: 35, // VERIFY
+                revenueGrowth: 0, // VERIFY
+                dividendYield: 2.7, // VERIFY
+                hint: "Sportswear giant with a swoosh",
+                difficulty: "blue",
+                why: "Sales have struggled as newer shoe brands took customers. Its P/E looks high because profits fell, not because growth is strong: investors are betting on a comeback.",
+                myTake: ""
+            },
+            {
+                ticker: "AMZN",
+                name: "Amazon",
+                sector: "Consumer Discretionary",
+                marketCap: "Over $1T",
+                pe: 32, // VERIFY
+                revenueGrowth: 13, // VERIFY
+                dividendYield: 0,
+                hint: "Online store whose cloud business earns much of its profit",
+                difficulty: "blue",
+                why: "Its store brings in huge sales at thin margins, while its cloud business, AWS, earns much of the profit. It puts its cash into warehouses and data centers instead of a dividend.",
+                myTake: ""
+            },
+            {
+                ticker: "TSLA",
+                name: "Tesla",
+                sector: "Consumer Discretionary",
+                marketCap: "Over $1T",
+                pe: "Very high (200+)", // VERIFY
+                revenueGrowth: 10, // VERIFY
+                dividendYield: 0,
+                hint: "Electric car maker run by Elon Musk",
+                difficulty: "blue",
+                why: "Car sales alone don't explain its price. Investors are betting on self-driving cars and robots that could pay off later, so the P/E is extreme compared with other carmakers.",
+                myTake: ""
+            },
+            {
+                ticker: "CAT",
+                name: "Caterpillar",
+                sector: "Industrials",
+                marketCap: "$100B–$500B",
+                pe: 33, // VERIFY
+                revenueGrowth: 5, // VERIFY
+                dividendYield: 0.9, // VERIFY
+                hint: "Makes big yellow construction machines",
+                difficulty: "hard",
+                why: "Its sales follow construction and mining, so they rise and fall with the economy. Demand for generators to power data centers has given investors a new reason to pay more for it.",
+                myTake: ""
+            },
+            {
+                ticker: "BA",
+                name: "Boeing",
+                sector: "Industrials",
+                marketCap: "$100B–$500B",
+                pe: "Very high (80+)", // VERIFY
+                revenueGrowth: 34, // VERIFY
+                dividendYield: 0, // VERIFY
+                hint: "Half of the world's big passenger jet duopoly",
+                difficulty: "hard",
+                why: "After safety problems and years of losses, its profit is small compared with its value, so the P/E looks extreme. Sales jumped as jet deliveries recovered. It stopped paying a dividend in 2020 to save cash.",
+                myTake: ""
+            }
+        ];
+        /* ======================= END OF COMPANY DATA ======================= */
+
+
+        // ----- SETTINGS -----
+        const ROUNDS = 10;
+        const POINTS = [600, 500, 400, 300, 200, 100]; // points after 1 clue, 2 clues, ...
+        const RANKS = [ // highest first: the first one you have enough points for is yours
+            { min: 4000, title: "Managing Director" },
+            { min: 3000, title: "VP" },
+            { min: 2000, title: "Associate" },
+            { min: 1000, title: "Analyst" },
+            { min: 0, title: "Intern" }
+        ];
+
+        // The six clues, in the order they're revealed. "show" turns a company's data into text.
+        const CLUES = [
+            { label: "Sector", show: s => s.sector,
+              help: "The part of the economy the company does business in." },
+            { label: "Market cap", show: s => s.marketCap,
+              help: "What the whole company is worth: its share price times its number of shares." },
+            { label: "P/E ratio", show: s => typeof s.pe === "number" ? "About " + s.pe : s.pe,
+              help: "How many dollars investors pay for $1 of the company's yearly profit." },
+            { label: "Revenue growth", show: s => "About " + (s.revenueGrowth > 0 ? "+" : s.revenueGrowth < 0 ? "−" : "") + Math.abs(s.revenueGrowth) + "%",
+              color: s => s.revenueGrowth > 0 ? "good" : s.revenueGrowth < 0 ? "bad" : "",
+              help: "How much the company's sales grew or shrank compared with the year before." },
+            { label: "Dividend yield", show: s => s.dividendYield === 0 ? "No dividend" : typeof s.dividendYield === "number" ? "About " + s.dividendYield + "%" : s.dividendYield,
+              help: "The cash a company pays its shareholders each year, as a percent of its share price." },
+            { label: "Hint", show: s => s.hint, sentence: true,
+              help: "A plain-English description of what the company does." }
+        ];
+
+
+        // ----- GAME STATE: everything the game has to remember -----
+        let level = "mixed";
+        let game = null;                               // the current game (see startGame)
+        const decks = { blue: [], mixed: [], hard: [] }; // shuffled companies not used yet
+        let record = loadRecord();
+
+
+        // ----- SAVING: try/catch keeps the game working if storage is blocked -----
+        function loadRecord() {
+            try {
+                const saved = JSON.parse(localStorage.getItem("tickerGuesser")) || {};
+                return { score: Number(saved.score) || 0, streak: Number(saved.streak) || 0 };
+            } catch (error) {
+                return { score: 0, streak: 0 };
+            }
+        }
+
+        function saveRecord() {
+            try {
+                localStorage.setItem("tickerGuesser", JSON.stringify(record));
+            } catch (error) {
+                // Storage is blocked: the record just lasts until the page closes.
+            }
+        }
+
+
+        // ----- SMALL HELPERS -----
+        function $(id) {
+            return document.getElementById(id);
+        }
+
+        // Make an HTML element with a class and some text
+        function make(tag, className, text) {
+            const element = document.createElement(tag);
+            if (className) element.className = className;
+            if (text) element.textContent = text;
+            return element;
+        }
+
+        // Return a shuffled copy of a list (the Fisher-Yates shuffle)
+        function shuffle(list) {
+            const copy = list.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function showScreen(name) {
+            for (const screen of ["start", "game", "end"]) {
+                $(screen + "-screen").hidden = screen !== name;
+            }
+            window.scrollTo(0, 0);
+        }
+
+
+        // ----- START SCREEN -----
+        function showStart() {
+            $("high-score").textContent = record.score;
+            $("high-streak").textContent = record.streak;
+            showScreen("start");
+        }
+
+        function chooseLevel(newLevel) {
+            level = newLevel;
+            for (const button of $("levels").children) {
+                button.setAttribute("aria-pressed", String(button.dataset.level === level));
+            }
+        }
+
+        function startGame() {
+            game = { round: 0, score: 0, streak: 0, bestStreak: 0, correct: 0, played: [] };
+            showScreen("game");
+            nextRound();
+        }
+
+
+        // ----- PICKING COMPANIES -----
+        // Deal one company. A company can't repeat until its whole deck has been used.
+        function drawStock() {
+            if (decks[level].length === 0) {
+                const pool = STOCKS.filter(s => level === "mixed" || s.difficulty === level);
+                const fresh = pool.filter(s => !game.played.includes(s)); // not already in this game
+                decks[level] = shuffle(fresh.length > 0 ? fresh : pool);
+            }
+            const stock = decks[level].pop();
+            game.played.push(stock);
+            return stock;
+        }
+
+        // The right answer plus 3 wrong ones, from the same sector when possible
+        function pickChoices(stock) {
+            const others = shuffle(STOCKS.filter(s => s !== stock));
+            const sameSector = others.filter(s => s.sector === stock.sector);
+            const otherSectors = others.filter(s => s.sector !== stock.sector);
+            const wrong = sameSector.concat(otherSectors).slice(0, 3);
+            return shuffle([stock, ...wrong]);
+        }
+
+
+        // ----- ROUND FLOW -----
+        function nextRound() {
+            if (game.round === ROUNDS) {
+                endGame();
+                return;
+            }
+            game.round++;
+            game.stock = drawStock();
+            game.choices = pickChoices(game.stock);
+            game.cluesShown = 0;
+            game.answered = false;
+
+            $("clues").replaceChildren();
+            $("breakdown").replaceChildren();
+            $("clue-area").hidden = false;
+            drawChoices();
+            updateStats();
+            revealClue();
+            window.scrollTo(0, 0);
+        }
+
+        function revealClue() {
+            if (game.answered || game.cluesShown === CLUES.length) return;
+            const card = makeClue(CLUES[game.cluesShown], game.stock);
+            card.classList.add("slide-in");
+            $("clues").append(card);
+            game.cluesShown++;
+
+            const button = $("reveal-button");
+            const nextPoints = POINTS[game.cluesShown]; // undefined after the last clue
+            button.disabled = !nextPoints;
+            button.textContent = nextPoints
+                ? "Reveal next clue (a right answer drops from " + POINTS[game.cluesShown - 1] + " to " + nextPoints + ")"
+                : "No more clues: a right answer is worth " + POINTS[game.cluesShown - 1];
+        }
+
+        function guess(index) {
+            if (game.answered) return;
+            game.answered = true;
+
+            const picked = game.choices[index];
+            const isRight = picked === game.stock;
+            const points = isRight ? POINTS[game.cluesShown - 1] : 0;
+
+            game.score += points;
+            if (isRight) {
+                game.correct++;
+                game.streak++;
+                game.bestStreak = Math.max(game.bestStreak, game.streak);
+            } else {
+                game.streak = 0;
+            }
+
+            // Color the answers and turn the buttons off
+            game.choices.forEach((stock, i) => {
+                const button = $("choices").children[i];
+                button.disabled = true;
+                if (stock === game.stock) button.classList.add("right");
+                else if (stock === picked) button.classList.add("wrong");
+            });
+
+            $("clue-area").hidden = true; // the breakdown card shows all the clues instead
+            updateStats();
+            showBreakdown(isRight, points);
+        }
+
+        function endGame() {
+            const isRecord = game.score > record.score;
+            record.score = Math.max(record.score, game.score);
+            record.streak = Math.max(record.streak, game.bestStreak);
+            saveRecord();
+
+            $("rank").textContent = RANKS.find(rank => game.score >= rank.min).title;
+            $("new-record").textContent = isRecord ? "New high score!" : "";
+            $("final-score").textContent = game.score;
+            $("final-accuracy").textContent = Math.round(game.correct / ROUNDS * 100) + "%";
+            $("final-streak").textContent = game.bestStreak;
+            showScreen("end");
+        }
+
+
+        // ----- DRAWING THINGS ON THE PAGE -----
+        function updateStats() {
+            $("round").textContent = game.round + "/" + ROUNDS;
+            $("score").textContent = game.score;
+            $("streak").textContent = game.streak;
+        }
+
+        function makeClue(clue, stock) {
+            const card = make("div", "clue");
+            const line = make("div", "clue-line");
+            const label = make("span", "clue-label", clue.label);
+
+            const help = make("button", "help", "?");
+            help.type = "button";
+            help.setAttribute("aria-label", "What does " + clue.label + " mean?");
+            help.setAttribute("aria-expanded", "false");
+            const definition = make("p", "definition", clue.help);
+            definition.hidden = true;
+            help.addEventListener("click", () => {
+                definition.hidden = !definition.hidden;
+                help.setAttribute("aria-expanded", String(!definition.hidden));
+            });
+            label.append(help);
+
+            const value = make("span", "clue-value", clue.show(stock));
+            if (clue.sentence) value.classList.add("sentence");
+            if (clue.color && clue.color(stock)) value.classList.add(clue.color(stock));
+
+            line.append(label, value);
+            card.append(line, definition);
+            return card;
+        }
+
+        function drawChoices() {
+            $("choices").replaceChildren(...game.choices.map((stock, i) => {
+                const button = make("button");
+                button.type = "button";
+                button.append(make("small", "", String(i + 1)), stock.ticker);
+                button.addEventListener("click", () => guess(i));
+                return button;
+            }));
+        }
+
+        function showBreakdown(isRight, points) {
+            const stock = game.stock;
+            const card = make("div", "breakdown slide-in" + (isRight ? "" : " missed"));
+            card.append(make("p", "result " + (isRight ? "good" : "bad"),
+                isRight ? "Correct! +" + points + " points" : "Not quite. The answer was " + stock.ticker + "."));
+
+            const company = make("div", "company");
+            company.append(make("h2", "", stock.name), make("span", "mono", stock.ticker));
+            card.append(company);
+
+            for (const clue of CLUES) card.append(makeClue(clue, stock));
+
+            card.append(make("h3", "", "Why these numbers make sense"), make("p", "", stock.why));
+            if (stock.myTake.trim()) {
+                card.append(make("h3", "", "My Take"), make("p", "", stock.myTake));
+            }
+
+            const next = make("button", "primary", game.round === ROUNDS ? "See results" : "Next round");
+            next.type = "button";
+            next.addEventListener("click", nextRound);
+            card.append(next);
+            $("breakdown").replaceChildren(card);
+            next.focus({ preventScroll: true });
+            window.scrollTo(0, 0);
+        }
+
+
+        // ----- BUTTONS AND KEYBOARD -----
+        $("data-date").textContent = DATA_AS_OF;
+        $("start-button").addEventListener("click", startGame);
+        $("again-button").addEventListener("click", showStart);
+        $("reveal-button").addEventListener("click", revealClue);
+        for (const button of $("levels").children) {
+            button.addEventListener("click", () => chooseLevel(button.dataset.level));
+        }
+
+        document.addEventListener("keydown", event => {
+            if (event.ctrlKey || event.metaKey || event.altKey) return; // leave browser shortcuts alone
+            const isNextKey = event.key === " " || event.key === "Enter";
+
+            // Holding a key down shouldn't skip through clues or rounds
+            if (event.repeat && isNextKey) {
+                event.preventDefault();
+                return;
+            }
+            if ($("game-screen").hidden) return;
+
+            if (["1", "2", "3", "4"].includes(event.key) && !event.repeat) {
+                guess(Number(event.key) - 1);
+            } else if (isNextKey && !event.target.closest("button:enabled, a")) {
+                // (If a button or link is selected, the browser already presses it.)
+                event.preventDefault();
+                if (game.answered) nextRound();
+                else revealClue();
+            }
+        });
+
+        showStart();
+    </script>
 </body>
 </html>
